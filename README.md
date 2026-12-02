@@ -58,6 +58,21 @@ Sessions are `Send` but not `Sync`: `VideoToolbox` marks its session types non-S
 
 Encoded H.264/HEVC frames (`EncodedFrame::data`) are AVCC-style length-prefixed NAL units without start codes; the parameter sets are in the sample buffer's format description (`CMFormatDescription::video_parameter_sets` in `apple-cf`).
 
+Build a macOS binary with the `frame_processor` feature for macOS 12.0 or later. The
+Swift bridge uses Swift concurrency. Rust builds binaries for macOS 11.0 on Apple silicon and for
+macOS 10.12 on `x86_64` by default. With these targets, the binary loads the Swift runtime
+through `@rpath` and stops at launch with an error such as
+`Library not loaded: @rpath/libswift_Concurrency.dylib`. Set `MACOSX_DEPLOYMENT_TARGET=12.0` in
+the environment, or set it for the project in `.cargo/config.toml`:
+
+```toml
+[env]
+MACOSX_DEPLOYMENT_TARGET = "12.0"
+```
+
+Cargo does not link the binary again when only this variable changes, so run `cargo clean`
+after you set it.
+
 ## Quick start
 
 ```rust,no_run
