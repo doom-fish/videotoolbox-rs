@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.3] - 2026-12-02
+
 ### Fixed
 
 - The README tells how to build a binary with `frame_processor` for macOS 12.0. The Swift bridge uses Swift concurrency for `VTRAWProcessingSession.process(frame:)`, which has no completion-handler overload. With the default targets, macOS 11.0 on Apple silicon and macOS 10.12 on `x86_64`, the binary loads `libswift_Concurrency` through `@rpath` and stops at launch ([doom-fish/screencapturekit-rs#171](https://github.com/doom-fish/screencapturekit-rs/issues/171)).
