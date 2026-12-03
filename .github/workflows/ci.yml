@@ -29,19 +29,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: doom-fish/apple-cf-rs
-          ref: v0.11.7
+          ref: v0.12.0
           path: apple-cf-rs
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: doom-fish/apple-metal-rs
-          ref: v0.10.4
+          ref: b49195b6bc641cfa2661d3fddab14e7efa11e858
           path: apple-metal-rs
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: doom-fish/doom-fish-utils
-          ref: v0.4.3
+          ref: v0.5.0
           path: doom-fish-utils
           persist-credentials: false
       - run: rustc --version
