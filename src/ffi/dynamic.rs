@@ -174,6 +174,14 @@ dynamic_constants! {
     #[cfg(feature = "frame_processor")]
     "15.0" kVTRAWProcessingParameter_ValueType: super::CFStringRef;
     #[cfg(feature = "frame_processor")]
+    "15.0" kVTRAWProcessingParameterValueType_Boolean: super::CFStringRef;
+    #[cfg(feature = "frame_processor")]
+    "15.0" kVTRAWProcessingParameterValueType_Integer: super::CFStringRef;
+    #[cfg(feature = "frame_processor")]
+    "15.0" kVTRAWProcessingParameterValueType_Float: super::CFStringRef;
+    #[cfg(feature = "frame_processor")]
+    "15.0" kVTRAWProcessingParameterValueType_List: super::CFStringRef;
+    #[cfg(feature = "frame_processor")]
     "15.0" kVTRAWProcessingParameter_CurrentValue: super::CFStringRef;
     #[cfg(feature = "frame_processor")]
     "15.0" kVTRAWProcessingParameter_MinimumValue: super::CFStringRef;

@@ -54,6 +54,8 @@ APIs that need a newer macOS are looked up at run time, so binaries still load o
 
 The raw declarations in `videotoolbox::ffi` are ordinary imports. If you call one that is newer than your deployment target directly, link with `-weak_framework VideoToolbox` (and `CoreMedia`) and check availability first, or use the safe wrappers.
 
+Use `parameter.value(RawProcessingParameterField::Current)` to read a RAW parameter in its declared type. The other fields select the minimum, maximum, initial, camera, or neutral value. A subgroup has no scalar value. The older `f64` getters return only numeric values that fit exactly.
+
 Sessions are `Send` but not `Sync`: `VideoToolbox` marks its session types non-Sendable and documents no concurrent use, so move a session to the thread that uses it or put it behind a `Mutex`.
 
 Encoded H.264/HEVC frames (`EncodedFrame::data`) are AVCC-style length-prefixed NAL units without start codes; the parameter sets are in the sample buffer's format description (`CMFormatDescription::video_parameter_sets` in `apple-cf`).

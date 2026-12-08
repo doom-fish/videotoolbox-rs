@@ -115,7 +115,10 @@ pub use motion_estimation::{
     MotionEstimationResult, MotionEstimationSession, MotionEstimationSessionOptions,
 };
 #[cfg(feature = "frame_processor")]
-pub use raw_processing::{RawProcessingParameter, RawProcessingSession};
+pub use raw_processing::{
+    RawProcessingParameter, RawProcessingParameterField, RawProcessingParameterValue,
+    RawProcessingSession,
+};
 
 #[cfg(feature = "compression")]
 pub use compression::{
