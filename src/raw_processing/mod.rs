@@ -12,7 +12,7 @@ use core::ffi::c_void;
 use core::ptr;
 use std::sync::{Arc, Condvar, Mutex};
 
-use apple_cf::{cf::CFType, cm::CMFormatDescription, cv::CVPixelBuffer};
+use apple_cf::{cf::CFType, cm::CMFormatDescription, cv::CVPixelBuffer, raw as cf};
 #[cfg(feature = "async")]
 use doom_fish_utils::completion::{AsyncCompletion, SyncCompletionPtr};
 #[cfg(feature = "async")]
@@ -499,6 +499,40 @@ unsafe extern "C" fn raw_process_async_trampoline(
     });
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RawProcessingParameterField {
+    Current,
+    Minimum,
+    Maximum,
+    Initial,
+    Camera,
+    Neutral,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub enum RawProcessingParameterValue {
+    Boolean(bool),
+    Integer(i64),
+    Float(f64),
+    ListElementId(i64),
+}
+
+impl RawProcessingParameterValue {
+    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
+    fn exact_f64(self) -> Option<f64> {
+        match self {
+            Self::Boolean(_) => None,
+            Self::Float(value) => Some(value),
+            Self::Integer(value) | Self::ListElementId(value) => {
+                let float = value as f64;
+                ((float as i128) == i128::from(value)).then_some(float)
+            }
+        }
+    }
+}
+
 /// A single RAW-processing parameter descriptor.
 ///
 /// Wraps a `CFDictionary` returned by `VTRAWProcessingSession::parameters`.
@@ -547,40 +581,115 @@ impl RawProcessingParameter {
         unsafe { self.cf_string(ffi::dynamic::kVTRAWProcessingParameter_ValueType().ok()?) }
     }
 
+    #[must_use]
+    pub fn value(&self, field: RawProcessingParameterField) -> Option<RawProcessingParameterValue> {
+        use ffi::dynamic;
+        use RawProcessingParameterField::{Camera, Current, Initial, Maximum, Minimum, Neutral};
+        use RawProcessingParameterValue::{Boolean, Float, Integer, ListElementId};
+
+        let key = match field {
+            Current => dynamic::kVTRAWProcessingParameter_CurrentValue(),
+            Minimum => dynamic::kVTRAWProcessingParameter_MinimumValue(),
+            Maximum => dynamic::kVTRAWProcessingParameter_MaximumValue(),
+            Initial => dynamic::kVTRAWProcessingParameter_InitialValue(),
+            Camera => dynamic::kVTRAWProcessingParameter_CameraValue(),
+            Neutral => dynamic::kVTRAWProcessingParameter_NeutralValue(),
+        }
+        .ok()?;
+        let value_type_key = dynamic::kVTRAWProcessingParameter_ValueType().ok()?;
+        let value_type = unsafe { cf::CFDictionaryGetValue(self.dict, value_type_key.cast()) };
+        let value = unsafe { cf::CFDictionaryGetValue(self.dict, key.cast()) };
+        if value_type.is_null()
+            || value.is_null()
+            || unsafe { cf::CFGetTypeID(value_type) != cf::CFStringGetTypeID() }
+        {
+            return None;
+        }
+
+        let matches_type = |kind: Result<ffi::CFStringRef, VTError>| {
+            kind.is_ok_and(|kind| unsafe { cf::CFEqual(value_type, kind.cast()) != 0 })
+        };
+        let type_id = unsafe { cf::CFGetTypeID(value) };
+        if matches_type(dynamic::kVTRAWProcessingParameterValueType_Boolean()) {
+            return (type_id == unsafe { cf::CFBooleanGetTypeID() })
+                .then(|| Boolean(unsafe { cf::CFBooleanGetValue(value.cast()) != 0 }));
+        }
+        if type_id != unsafe { cf::CFNumberGetTypeID() } {
+            return None;
+        }
+        let number = value.cast();
+        if matches_type(dynamic::kVTRAWProcessingParameterValueType_Float()) {
+            let mut out: f64 = 0.0;
+            let exact = unsafe {
+                cf::CFNumberGetValue(
+                    number,
+                    cf::kCFNumberFloat64Type.into(),
+                    (&raw mut out).cast(),
+                ) != 0
+            };
+            return exact.then_some(Float(out));
+        }
+
+        let is_list = matches_type(dynamic::kVTRAWProcessingParameterValueType_List());
+        if (!is_list && !matches_type(dynamic::kVTRAWProcessingParameterValueType_Integer()))
+            || unsafe { cf::CFNumberIsFloatType(number) != 0 }
+        {
+            return None;
+        }
+        let mut out: i64 = 0;
+        let exact = unsafe {
+            cf::CFNumberGetValue(
+                number,
+                cf::kCFNumberSInt64Type.into(),
+                (&raw mut out).cast(),
+            ) != 0
+        };
+        exact.then_some(if is_list {
+            ListElementId(out)
+        } else {
+            Integer(out)
+        })
+    }
+
     /// Current value (numeric).
     #[must_use]
     pub fn current_value(&self) -> Option<f64> {
-        unsafe { self.cf_f64(ffi::dynamic::kVTRAWProcessingParameter_CurrentValue().ok()?) }
+        self.value(RawProcessingParameterField::Current)?
+            .exact_f64()
     }
 
     /// Minimum value (numeric).
     #[must_use]
     pub fn minimum_value(&self) -> Option<f64> {
-        unsafe { self.cf_f64(ffi::dynamic::kVTRAWProcessingParameter_MinimumValue().ok()?) }
+        self.value(RawProcessingParameterField::Minimum)?
+            .exact_f64()
     }
 
     /// Maximum value (numeric).
     #[must_use]
     pub fn maximum_value(&self) -> Option<f64> {
-        unsafe { self.cf_f64(ffi::dynamic::kVTRAWProcessingParameter_MaximumValue().ok()?) }
+        self.value(RawProcessingParameterField::Maximum)?
+            .exact_f64()
     }
 
     /// Initial/default value.
     #[must_use]
     pub fn initial_value(&self) -> Option<f64> {
-        unsafe { self.cf_f64(ffi::dynamic::kVTRAWProcessingParameter_InitialValue().ok()?) }
+        self.value(RawProcessingParameterField::Initial)?
+            .exact_f64()
     }
 
     /// Camera-captured value.
     #[must_use]
     pub fn camera_value(&self) -> Option<f64> {
-        unsafe { self.cf_f64(ffi::dynamic::kVTRAWProcessingParameter_CameraValue().ok()?) }
+        self.value(RawProcessingParameterField::Camera)?.exact_f64()
     }
 
     /// Neutral (no-op) value.
     #[must_use]
     pub fn neutral_value(&self) -> Option<f64> {
-        unsafe { self.cf_f64(ffi::dynamic::kVTRAWProcessingParameter_NeutralValue().ok()?) }
+        self.value(RawProcessingParameterField::Neutral)?
+            .exact_f64()
     }
 
     unsafe fn cf_string(&self, key: ffi::CFStringRef) -> Option<String> {
@@ -607,22 +716,6 @@ impl RawProcessingParameter {
         }
         let nul = buf.iter().position(|&b| b == 0).unwrap_or(cap);
         Some(String::from_utf8_lossy(&buf[..nul]).into_owned())
-    }
-
-    unsafe fn cf_f64(&self, key: ffi::CFStringRef) -> Option<f64> {
-        let v = unsafe { ffi::CFDictionaryGetValue(self.dict, key.cast()) };
-        if v.is_null() {
-            return None;
-        }
-        let mut out: f64 = 0.0;
-        let ok = unsafe {
-            ffi::CFNumberGetValue(v.cast(), ffi::kCFNumberFloat64Type, (&raw mut out).cast())
-        };
-        if ok {
-            Some(out)
-        } else {
-            None
-        }
     }
 }
 

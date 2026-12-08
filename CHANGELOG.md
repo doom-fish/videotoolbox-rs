@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Require apple-cf 0.12 and doom-fish-utils 0.5.
 
+### Fixed
+
+- `RawProcessingParameter::value` reads booleans, integers, floats, and list element IDs in their declared types. Subgroups have no scalar value.
+- The existing `f64` getters still accept numeric values that fit exactly. They return `None` for booleans and integers or list element IDs that would round.
+
 ## [0.21.3] - 2026-12-02
 
 ### Fixed
