@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-09
+
 ### Changed
 
-- Require apple-cf 0.12 and doom-fish-utils 0.5.
+- Public Core Foundation, Core Media, and Core Video types use `apple-cf` 0.12.
+- Require Rust 1.83 and `doom-fish-utils` 0.5.
 
 ### Fixed
 
