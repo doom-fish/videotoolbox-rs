@@ -35,7 +35,7 @@ The full `VideoToolbox` SDK surface is large, but the useful set for real macOS 
 
 ```toml
 [dependencies]
-videotoolbox = "0.22"
+videotoolbox = "0.23"
 ```
 
 ## Requirements

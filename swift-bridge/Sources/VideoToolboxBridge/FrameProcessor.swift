@@ -69,15 +69,25 @@ private func vtb_process_completion(
     _ processor: VTFrameProcessor,
     parameters: any VTFrameProcessorParameters
 ) -> Int32 {
+    final class StatusBox: @unchecked Sendable {
+        let lock = NSLock()
+        var status: Int32 = 0
+    }
     let sem = DispatchSemaphore(value: 0)
-    var status: Int32 = 0
+    let box = StatusBox()
     processor.process(parameters: parameters) { _, error in
         if let error {
-            status = vtb_status(from: error)
+            let code = vtb_status(from: error)
+            box.lock.lock()
+            box.status = code
+            box.lock.unlock()
         }
         sem.signal()
     }
     sem.wait()
+    box.lock.lock()
+    let status = box.status
+    box.lock.unlock()
     return status
 }
 
@@ -272,15 +282,25 @@ public func vt_super_resolution_download_model(
             qualityPrioritizationRaw: qualityPrioritization,
             revisionRaw: revision
         ) else { return VTB_PARAM_ERR }
+        final class DownloadStatusBox: @unchecked Sendable {
+            let lock = NSLock()
+            var status: Int32 = 0
+        }
         let sem = DispatchSemaphore(value: 0)
-        var status: Int32 = 0
+        let box = DownloadStatusBox()
         cfg.downloadConfigurationModel { error in
             if let error {
-                status = vtb_status(from: error)
+                let code = vtb_status(from: error)
+                box.lock.lock()
+                box.status = code
+                box.lock.unlock()
             }
             sem.signal()
         }
         sem.wait()
+        box.lock.lock()
+        let status = box.status
+        box.lock.unlock()
         return status
     }
     return VTB_NOT_SUPPORTED

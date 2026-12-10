@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-10
+
+### Changed
+
+- Require `apple-metal` 0.11 for the optional `metal` feature.
+
+### Fixed
+
+- Synchronize `VTFrameProcessor` completion status outputs with `NSLock`-guarded boxes.
+
 ## [0.22.0] - 2026-12-09
 
 ### Changed
